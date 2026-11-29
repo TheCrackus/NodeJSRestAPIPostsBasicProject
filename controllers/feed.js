@@ -62,7 +62,7 @@ exports.getPost = (req, res, next) => {
         .then(post => {
             if (!post) {
                 const error = Error('Could not found the post!');
-                error.status = 404;
+                error.statusCode = 404;
                 throw error;
             }
 
