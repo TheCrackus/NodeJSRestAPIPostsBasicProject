@@ -5,10 +5,38 @@ const feedRoutes = require('./routes/feed');
 const bodyParser = require('body-parser');
 const mongoose = require('mongoose');
 const { error } = require('console');
+const multer = require('multer');
 
 const app = express();
 
+const storage = multer.diskStorage({
+    destination: (req, file, cb) => {
+        cb(null, 'images');
+    },
+    filename: (req, file, cb) => {
+        cb(null, new Date().toISOString() + '-' + file.originalname);
+    }
+});
+
+const filter = (req, file, cb) => {
+    if (
+        file.mimetype === 'image/png' ||
+        file.mimetype === 'image/jpg' ||
+        file.mimetype === 'image/jpeg'
+    ) {
+        cb(null, true);
+    } else {
+        cb(null, false)
+    }
+}
+
 app.use(bodyParser.json());
+
+app.use(
+    multer(
+        { storage: storage, fileFilter: filter }
+    ).single('image')
+);
 
 app.use('/images', express.static(path.join(__dirname, 'images')));
 
