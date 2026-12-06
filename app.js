@@ -4,7 +4,6 @@ const express = require('express');
 const feedRoutes = require('./routes/feed');
 const bodyParser = require('body-parser');
 const mongoose = require('mongoose');
-const { error } = require('console');
 const multer = require('multer');
 
 const app = express();
