@@ -1,5 +1,7 @@
 const { validationResult } = require('express-validator');
 const Post = require('../models/post');
+const fs = require('fs');
+const path = require('path');
 
 exports.getPosts = (req, res, next) => {
     Post.find()
@@ -84,4 +86,65 @@ exports.getPost = (req, res, next) => {
             }
             next(error);
         });
+}
+
+exports.editPost = (req, res, next) => {
+    const errors = validationResult(req);
+
+    if (!errors.isEmpty()) {
+        const error = new Error('Validation failed!');
+        error.statusCode = 422;
+        throw error;
+    }
+
+    const postId = req.params.postId;
+
+    const title = req.body.title;
+    const content = req.body.content;
+    let image = req.body.imageUrl;
+
+    if (req.file) {
+        image = req.file.path;
+    }
+
+    if (!image) {
+        const error = new Error('No file picked!');
+        error.statusCode = 422;
+        throw error;
+    }
+
+    Post.findById(postId)
+        .then(post => {
+            if (!post) {
+                const error = Error('Could not found the post!');
+                error.statusCode = 404;
+                throw error;
+            }
+
+            if (image !== post.imageUrl) {
+                clearImage(post.imageUrl);
+            }
+
+            post.title = title;
+            post.imageUrl = image;
+            post.content = content;
+
+            return post.save();
+        })
+        .then(result => {
+            res.status(200).json({
+                message: 'Post updated!', post: result
+            });
+        })
+        .catch(error => {
+            if (!error.statusCode) {
+                error.statusCode = 500;
+            }
+            next(error);
+        });
+}
+
+const clearImage = filePath => {
+    filePath = path.join(__dirname, '..', filePath);
+    fs.unlink(filePath, error => console.log(error));
 }
