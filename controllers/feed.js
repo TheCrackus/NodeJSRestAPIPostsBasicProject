@@ -15,6 +15,7 @@ exports.getPosts = (req, res, next) => {
             if (!error.statusCode) {
                 error.statusCode = 500;
             }
+
             next(error);
         });
 };
@@ -60,6 +61,7 @@ exports.createPost = (req, res, next) => {
             if (!error.statusCode) {
                 error.statusCode = 500;
             }
+
             next(error);
         });
 };
@@ -84,9 +86,10 @@ exports.getPost = (req, res, next) => {
             if (!error.statusCode) {
                 error.statusCode = 500;
             }
+
             next(error);
         });
-}
+};
 
 exports.editPost = (req, res, next) => {
     const errors = validationResult(req);
@@ -140,11 +143,41 @@ exports.editPost = (req, res, next) => {
             if (!error.statusCode) {
                 error.statusCode = 500;
             }
+
             next(error);
         });
-}
+};
+
+exports.deletePost = (req, res, next) => {
+    const postId = req.params.postId;
+
+    Post.findById(postId)
+        .then(post => {
+            if (!post) {
+                const error = Error('Could not found the post!');
+                error.statusCode = 404;
+                throw error;
+            }
+
+            clearImage(post.imageUrl);
+
+            return Post.findByIdAndDelete(postId);
+        })
+        .then(result => {
+            res.status(200).json({
+                message: 'Post was deleted successfully'
+            });
+        })
+        .catch(error => {
+            if (!error.statusCode) {
+                error.statusCode = 500;
+            }
+
+            next(error);
+        })
+};
 
 const clearImage = filePath => {
     filePath = path.join(__dirname, '..', filePath);
     fs.unlink(filePath, error => console.log(error));
-}
+};
