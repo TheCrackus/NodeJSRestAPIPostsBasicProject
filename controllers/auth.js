@@ -70,7 +70,7 @@ exports.login = (req, res, next) => {
             const token = jwt.sign(
                 {
                     email: loadedUser.email,
-                    userId: loadedUser._id.toSting()
+                    userId: loadedUser._id.toString()
                 },
                 process.env.TOKEN_SECRET,
                 {
