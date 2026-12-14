@@ -2,6 +2,7 @@ const { validationResult } = require('express-validator');
 const Post = require('../models/post');
 const fs = require('fs');
 const path = require('path');
+const User = require('../models/user');
 
 exports.getPosts = (req, res, next) => {
     const currentPage = req.query.page || 1;
@@ -55,18 +56,28 @@ exports.createPost = (req, res, next) => {
         title: title,
         content: content,
         imageUrl: imageUrl,
-        creator: {
-            name: 'Edgar CF'
-        }
+        creator: req.userId
     });
 
     post.save()
         .then(result => {
-            console.log(result);
+            return User.findById(req.userId);
+        })
+        .then(user => {
+            if (!user) {
+                const error = new Error('User could not be found!');
+                error.statusCode = 404;
+                throw error;
+            }
 
+            user.posts.push(post);
+
+            return user.save();
+        })
+        .then(result => {
             res.status(201).json({
                 message: 'Post was created successfully!',
-                post: result
+                post: post
             });
         })
         .catch(error => {
@@ -136,6 +147,12 @@ exports.editPost = (req, res, next) => {
                 throw error;
             }
 
+            if (post.creator.toString() !== req.userId) {
+                const error = new Error('Not authorized!')
+                error.statusCode = 403;
+                throw error;
+            }
+
             if (image !== post.imageUrl) {
                 clearImage(post.imageUrl);
             }
@@ -171,9 +188,29 @@ exports.deletePost = (req, res, next) => {
                 throw error;
             }
 
+            if (post.creator.toString() !== req.userId) {
+                const error = new Error('Not authorized!')
+                error.statusCode = 403;
+                throw error;
+            }
+
             clearImage(post.imageUrl);
 
             return Post.findByIdAndDelete(postId);
+        })
+        .then(result => {
+            return User.findById(req.userId);
+        })
+        .then(user => {
+            if (!user) {
+                const error = new Error('User could not be found!');
+                error.statusCode = 404;
+                throw error;
+            }
+
+            user.posts.pull(postId);
+
+            return user.save();
         })
         .then(result => {
             res.status(200).json({

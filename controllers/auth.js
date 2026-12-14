@@ -1,6 +1,7 @@
 const { validationResult } = require('express-validator');
 const User = require('../models/user');
 const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
 
 exports.signup = (req, res, next) => {
     const errors = validationResult(req);
@@ -39,4 +40,54 @@ exports.signup = (req, res, next) => {
 
             next(error);
         });
-}
+};
+
+exports.login = (req, res, next) => {
+    const email = req.body.email;
+    const password = req.body.password;
+
+    let loadedUser;
+
+    User.findOne({ email: email })
+        .then(user => {
+            if (!user) {
+                const error = new Error('User does not exist!');
+                error.statusCode = 401;
+                throw error;
+            }
+
+            loadedUser = user;
+
+            return bcrypt.compare(password, user.password);
+        })
+        .then(isEqual => {
+            if (!isEqual) {
+                const error = new Error('Password does not match!');
+                error.statusCode = 401;
+                throw error;
+            }
+
+            const token = jwt.sign(
+                {
+                    email: loadedUser.email,
+                    userId: loadedUser._id.toSting()
+                },
+                process.env.TOKEN_SECRET,
+                {
+                    expiresIn: '1h'
+                }
+            );
+
+            res.status(200).json({
+                token: token,
+                userId: loadedUser._id.toString()
+            });
+        })
+        .catch(error => {
+            if (!error.statusCode) {
+                error.statusCode = 500;
+            }
+
+            next(error);
+        });
+};
