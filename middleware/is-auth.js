@@ -19,7 +19,7 @@ module.exports = (req, res, next) => {
             process.env.TOKEN_SECRET
         );
     } catch (error) {
-        error.statusCode = 500;
+        error.statusCode = 401;
 
         throw error;
     }

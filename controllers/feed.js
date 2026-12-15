@@ -14,6 +14,7 @@ exports.getPosts = (req, res, next) => {
             totalItems = count;
 
             return Post.find()
+                .populate('creator', 'name')
                 .skip((currentPage - 1) * perPage)
                 .limit(perPage);
         })
@@ -59,8 +60,12 @@ exports.createPost = (req, res, next) => {
         creator: req.userId
     });
 
+    let savedPost;
+
     post.save()
         .then(result => {
+            savedPost = result;
+
             return User.findById(req.userId);
         })
         .then(user => {
@@ -75,9 +80,12 @@ exports.createPost = (req, res, next) => {
             return user.save();
         })
         .then(result => {
+            return savedPost.populate('creator', 'name');
+        })
+        .then(populatedPost => {
             res.status(201).json({
                 message: 'Post was created successfully!',
-                post: post
+                post: populatedPost
             });
         })
         .catch(error => {
@@ -93,6 +101,7 @@ exports.getPost = (req, res, next) => {
     const postId = req.params.postId;
 
     Post.findById(postId)
+        .populate('creator', 'name')
         .then(post => {
             if (!post) {
                 const error = Error('Could not found the post!');
@@ -164,8 +173,12 @@ exports.editPost = (req, res, next) => {
             return post.save();
         })
         .then(result => {
+            return result.populate('creator', 'name');
+        })
+        .then(populatedPost => {
             res.status(200).json({
-                message: 'Post updated!', post: result
+                message: 'Post updated!',
+                post: populatedPost
             });
         })
         .catch(error => {
